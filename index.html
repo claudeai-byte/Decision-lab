@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Decision Lab">
+<meta name="theme-color" content="#0E1418">
+<title>Decision Lab — Long-Haul CRM</title>
+<style>
+:root{
+  --bg:#0E1418; --panel:#161E24; --panel2:#1C262D; --ink:#E9F0F5; --muted:#8DA0AD;
+  --line:rgba(255,255,255,.09); --cyan:#54D6E6; --cyan-dim:#2C7A85;
+  --green:#33C26B; --amber:#F2B441; --red:#E5615E; --shadow:rgba(0,0,0,.4);
+  --r:14px; --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+[data-theme="light"]{
+  --bg:#EEF2F4; --panel:#FFFFFF; --panel2:#F3F6F8; --ink:#16242C; --muted:#5C6E78;
+  --line:rgba(16,30,38,.12); --cyan:#0E7C8B; --cyan-dim:#7FB8C0;
+  --green:#1E9E54; --amber:#C6850C; --red:#C8413E; --shadow:rgba(16,30,38,.12);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
+  line-height:1.5;font-size:17px;overscroll-behavior-y:none;
+  padding-bottom:env(safe-area-inset-bottom)}
+.wrap{max-width:780px;margin:0 auto;padding:0 16px}
+button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
+.mono{font-family:var(--mono);letter-spacing:.04em}
+
+/* top bar */
+.bar{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 88%,transparent);
+  backdrop-filter:saturate(140%) blur(10px);border-bottom:1px solid var(--line);
+  padding-top:env(safe-area-inset-top)}
+.bar-in{display:flex;align-items:center;gap:12px;height:56px}
+.brand{font-family:var(--mono);font-weight:600;letter-spacing:.14em;font-size:13px;color:var(--cyan)}
+.brand b{color:var(--ink);font-weight:700}
+.bar-sp{flex:1}
+.iconbtn{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;
+  border:1px solid var(--line);background:var(--panel)}
+.iconbtn:active{background:var(--panel2)}
+.iconbtn svg{width:20px;height:20px;stroke:var(--ink);stroke-width:2;fill:none}
+
+/* AOV meter (signature instrument) */
+.aov{display:flex;align-items:center;gap:8px}
+.aov-seg{display:flex;gap:3px}
+.aov-seg i{width:18px;height:8px;border-radius:2px;background:var(--line);display:block;opacity:.5}
+.aov-seg i.on{opacity:1}
+.aov-seg i.g{background:var(--green)} .aov-seg i.a{background:var(--amber)}
+.aov-seg i.r{background:var(--red)} .aov-seg i.t{background:var(--cyan)}
+.aov-lab{font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.08em;white-space:nowrap}
+
+/* home */
+.hero{padding:30px 0 14px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.22em;color:var(--cyan);text-transform:uppercase}
+.h1{font-size:34px;line-height:1.05;font-weight:800;letter-spacing:-.02em;margin:10px 0 6px}
+.lede{color:var(--muted);max-width:54ch}
+.gauge{display:flex;align-items:center;gap:14px;margin:20px 0 6px;padding:14px 16px;border:1px solid var(--line);
+  border-radius:var(--r);background:var(--panel)}
+.gauge .num{font-family:var(--mono);font-size:30px;font-weight:700;color:var(--cyan);line-height:1}
+.gauge .meta{font-size:13px;color:var(--muted)}
+.track{height:6px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:8px}
+.track > i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan-dim),var(--cyan));width:0;transition:width .5s ease}
+
+.sect-lab{font-family:var(--mono);font-size:12px;letter-spacing:.18em;color:var(--muted);
+  text-transform:uppercase;margin:26px 0 12px;display:flex;align-items:center;gap:10px}
+.sect-lab::after{content:"";flex:1;height:1px;background:var(--line)}
+
+.grid{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:560px){.grid{grid-template-columns:1fr 1fr}}
+.tile{text-align:left;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);
+  padding:16px;display:flex;gap:14px;align-items:flex-start;position:relative;transition:transform .12s ease,border-color .2s}
+.tile:active{transform:scale(.985);border-color:var(--cyan-dim)}
+.tile .code{font-family:var(--mono);font-weight:700;font-size:15px;width:42px;height:42px;border-radius:10px;
+  display:grid;place-items:center;background:var(--panel2);border:1px solid var(--line);color:var(--cyan);flex:none}
+.tile .ttl{font-weight:700;font-size:16px;letter-spacing:-.01em}
+.tile .sub{color:var(--muted);font-size:13.5px;margin-top:3px}
+.dot{position:absolute;top:14px;right:14px;width:9px;height:9px;border-radius:50%}
+.dot.g{background:var(--green)} .dot.a{background:var(--amber)} .dot.r{background:var(--red)} .dot.t{background:var(--cyan)}
+.done{position:absolute;top:11px;right:30px;color:var(--green)}
+.done svg{width:16px;height:16px;stroke:var(--green);stroke-width:2.4;fill:none}
+
+/* module reader */
+.mhead{padding:24px 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
+.chip{font-family:var(--mono);font-size:11px;letter-spacing:.06em;padding:4px 8px;border-radius:6px;
+  background:var(--panel2);border:1px solid var(--line);color:var(--muted)}
+.mtitle{font-size:26px;font-weight:800;letter-spacing:-.02em;margin:8px 0 4px;line-height:1.1}
+.why{color:var(--cyan);font-size:14.5px;display:flex;gap:8px;align-items:flex-start;margin-top:6px}
+.why svg{width:16px;height:16px;stroke:var(--cyan);fill:none;stroke-width:2;flex:none;margin-top:3px}
+
+.panel{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);padding:18px;margin:14px 0}
+.zlab{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--muted);text-transform:uppercase;margin-bottom:8px}
+.panel p{margin:0 0 0}
+.panel p + p{margin-top:10px}
+.kw{color:var(--cyan);font-weight:600}
+.diagram{margin:12px 0 2px;display:flex;justify-content:center}
+.diagram svg{max-width:100%;height:auto}
+
+.mnem{display:flex;gap:10px;align-items:center;border:1px dashed var(--cyan-dim);border-radius:12px;
+  padding:12px 14px;background:color-mix(in srgb,var(--cyan) 8%,transparent)}
+.mnem svg{width:18px;height:18px;stroke:var(--cyan);fill:none;stroke-width:2;flex:none}
+.mnem b{font-family:var(--mono);letter-spacing:.02em;font-size:14px}
+
+/* reveal (active recall) */
+.reveal-btn{width:100%;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--panel2);
+  padding:14px 16px;display:flex;align-items:center;gap:10px;font-weight:600}
+.reveal-btn svg{width:18px;height:18px;stroke:var(--cyan);fill:none;stroke-width:2;transition:transform .2s}
+.reveal-btn.open svg{transform:rotate(90deg)}
+.reveal-body{max-height:0;overflow:hidden;transition:max-height .35s ease}
+.reveal-body.open{max-height:600px}
+.reveal-inner{padding:14px 2px 2px;color:var(--ink)}
+
+/* seat selector */
+.seat{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:12px}
+.seat button{flex:1;padding:11px;font-family:var(--mono);font-size:13px;letter-spacing:.08em;color:var(--muted);background:var(--panel2)}
+.seat button.on{background:var(--cyan);color:#04181c;font-weight:700}
+.seat-body{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--panel2);min-height:64px}
+.seat-tag{font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--cyan);margin-bottom:6px}
+.scen-sit{color:var(--muted);font-size:14.5px;margin-bottom:12px}
+
+/* knowledge check */
+.q{margin:6px 0 18px}
+.q-text{font-weight:700;margin-bottom:10px}
+.q-text .n{font-family:var(--mono);color:var(--cyan);margin-right:8px}
+.opt{width:100%;text-align:left;border:1px solid var(--line);border-radius:11px;background:var(--panel2);
+  padding:12px 14px;margin-bottom:8px;display:flex;gap:10px;align-items:flex-start;transition:border-color .15s,background .15s}
+.opt:active{border-color:var(--cyan-dim)}
+.opt .mk{width:20px;height:20px;border-radius:50%;border:1.6px solid var(--muted);flex:none;margin-top:1px;display:grid;place-items:center}
+.opt.correct{border-color:var(--green);background:color-mix(in srgb,var(--green) 14%,transparent)}
+.opt.correct .mk{border-color:var(--green);background:var(--green)}
+.opt.wrong{border-color:var(--red);background:color-mix(in srgb,var(--red) 12%,transparent)}
+.opt.wrong .mk{border-color:var(--red)}
+.opt .mk svg{width:12px;height:12px;stroke:#04181c;stroke-width:3;fill:none}
+.opt.locked{pointer-events:none}
+.why-line{font-size:13.5px;color:var(--muted);margin:2px 2px 0;padding-left:2px}
+.why-line b{color:var(--green)}
+
+.cta{display:flex;gap:10px;margin:20px 0 8px}
+.btn{flex:1;text-align:center;padding:14px;border-radius:12px;font-weight:700;border:1px solid var(--line);background:var(--panel)}
+.btn.primary{background:var(--cyan);color:#04181c;border-color:transparent}
+.btn.primary:disabled{opacity:.4}
+.btn:active{transform:scale(.99)}
+
+/* journal */
+.field{margin-bottom:12px}
+.field label{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--muted);margin-bottom:5px;text-transform:uppercase}
+.field input,.field textarea,.field select{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--ink);
+  border-radius:10px;padding:11px 12px;font:inherit;font-size:15px}
+.field textarea{min-height:72px;resize:vertical}
+.entry{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;background:var(--panel)}
+.entry .meta{font-family:var(--mono);font-size:11px;color:var(--cyan);margin-bottom:4px;letter-spacing:.06em}
+.entry .ln{font-size:14px;margin:2px 0}
+.entry .ln span{color:var(--muted)}
+
+/* reference rows */
+.ref{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:14px 16px;margin-bottom:10px}
+.ref h4{margin:0 0 6px;font-size:15px;font-family:var(--mono);letter-spacing:.04em;color:var(--cyan)}
+.ref p{margin:0;font-size:14.5px}
+.ref .sm{color:var(--muted);font-size:13px}
+.gl{display:flex;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line)}
+.gl b{font-family:var(--mono);color:var(--cyan);min-width:72px;flex:none}
+.gl span{font-size:14.5px}
+.search{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:11px;padding:12px 14px;font:inherit;margin-bottom:12px}
+
+/* sheet menu */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:90;opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:91;background:var(--panel);border-top-left-radius:20px;border-top-right-radius:20px;
+  border-top:1px solid var(--line);padding:10px 12px calc(20px + env(safe-area-inset-bottom));transform:translateY(110%);transition:transform .26s cubic-bezier(.2,.8,.2,1);max-width:780px;margin:0 auto}
+.sheet.on{transform:translateY(0)}
+.grab{width:38px;height:4px;border-radius:4px;background:var(--line);margin:6px auto 12px}
+.mrow{display:flex;align-items:center;gap:14px;padding:14px 12px;border-radius:12px;font-weight:600}
+.mrow:active{background:var(--panel2)}
+.mrow svg{width:20px;height:20px;stroke:var(--cyan);fill:none;stroke-width:2}
+.mrow .r{margin-left:auto;color:var(--muted);font-family:var(--mono);font-size:12px}
+.toast{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);
+  background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:30px;font-size:14px;font-weight:600;z-index:95;opacity:0;transition:.25s;pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.foot{color:var(--muted);font-size:12px;text-align:center;padding:26px 0 30px;line-height:1.6}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.cbtn{font-family:inherit;font-size:12px;padding:5px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--muted)}
+.cbtn.on{background:var(--cyan);color:#04181c;border-color:transparent;font-weight:700}
+</style>
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#0E1418">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Decision Lab">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<link rel="icon" type="image/png" href="./icon-192.png">
+</head>
+<body>
+<div class="bar"><div class="wrap bar-in">
+  <button class="brand" onclick="go('home')" aria-label="Home">DECISION&nbsp;<b>LAB</b></button>
+  <div class="bar-sp"></div>
+  <div id="barAov"></div>
+  <button class="iconbtn" onclick="openMenu()" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+</div></div>
+
+<main id="app" class="wrap"></main>
+
+<div class="scrim" id="scrim" onclick="closeMenu()"></div>
+<div class="sheet" id="sheet">
+  <div class="grab"></div>
+  <button class="mrow" onclick="go('home')"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg> Modules <span class="r" id="mProg"></span></button>
+  <button class="mrow" onclick="go('dashboard')"><svg viewBox="0 0 24 24"><path d="M4 13h6V4H4zM14 20h6v-9h-6zM14 4v4h6V4zM4 20h6v-4H4z"/></svg> Mastery dashboard</button>
+  <button class="mrow" onclick="go('review')"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 109-9 9 9 0 00-7 3.3M3 3v4h4"/><path d="M12 8v4l3 2"/></svg> Spaced review <span class="r" id="revCount"></span></button>
+  <button class="mrow" onclick="go('quickref')"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg> Quick reference card</button>
+  <button class="mrow" onclick="go('aov')"><svg viewBox="0 0 24 24"><path d="M3 17l5-5 4 3 8-8"/><path d="M16 7h4v4"/></svg> AOV guide</button>
+  <button class="mrow" onclick="go('library')"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="16" rx="1"/><rect x="14" y="4" width="7" height="16" rx="1"/></svg> Decision library</button>
+  <button class="mrow" onclick="go('journal')"><svg viewBox="0 0 24 24"><path d="M4 4h12l4 4v12H4z"/><path d="M8 11h8M8 15h8"/></svg> Decision journal <span class="r" id="jCount"></span></button>
+  <button class="mrow" onclick="go('glossary')"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M5 17h14"/></svg> Glossary</button>
+  <button class="mrow" onclick="go('references')"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h9l5 5v11a2 2 0 01-2 2H6a2 2 0 01-2-2z"/><path d="M8 13h8M8 17h5"/></svg> References &amp; reading</button>
+  <button class="mrow" onclick="go('settings')"><svg viewBox="0 0 24 24"><path d="M12 8a4 4 0 100 8 4 4 0 000-8z"/><path d="M3 12h3M18 12h3M12 3v3M12 18v3"/></svg> Data &amp; settings</button>
+  <button class="mrow" onclick="toggleTheme()"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg> Toggle day / night</button>
+  <button class="mrow" onclick="resetAll()"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 109-9 9 9 0 00-7 3.3M3 3v4h4"/></svg> Reset progress</button>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- safe storage (works on iPad Safari; no-ops in sandbox) ---------- */
+const store={get(k,f){try{const v=localStorage.getItem(k);return v==null?f:JSON.parse(v)}catch(e){return f}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- diagrams (inline SVG, themeable via currentColor/vars) ---------- */
+const G={cyan:"var(--cyan)",muted:"var(--muted)",green:"var(--green)",amber:"var(--amber)",red:"var(--red)",line:"var(--line)",ink:"var(--ink)"};
+const SVG={
+ yerkes:`<svg viewBox="0 0 320 150" width="320"><path d="M16 130 H304 M16 130 V14" stroke="${G.line}" fill="none"/><path d="M22 124 C90 124 120 30 160 30 C200 30 230 124 298 124" stroke="${G.cyan}" stroke-width="2.5" fill="none"/><circle cx="160" cy="30" r="3.5" fill="${G.cyan}"/><text x="160" y="20" fill="${G.muted}" font-size="10" text-anchor="middle" font-family="monospace">PEAK</text><text x="40" y="118" fill="${G.muted}" font-size="9" text-anchor="middle" font-family="monospace">under</text><text x="280" y="118" fill="${G.muted}" font-size="9" text-anchor="middle" font-family="monospace">over</text><text x="160" y="146" fill="${G.muted}" font-size="9" text-anchor="middle" font-family="monospace">AROUSAL →</text><text x="10" y="72" fill="${G.muted}" font-size="9" transform="rotate(-90 10 72)" text-anchor="middle" font-family="monospace">PERFORMANCE</text></svg>`,
+ funnel:`<svg viewBox="0 0 300 150" width="300"><polygon points="20,18 280,18 215,70 85,70" fill="${G.cyan}" opacity="0.18" stroke="${G.cyan}"/><polygon points="85,70 215,70 175,112 125,112" fill="${G.amber}" opacity="0.2" stroke="${G.amber}"/><polygon points="125,112 175,112 150,140 150,140" fill="${G.red}" opacity="0.25" stroke="${G.red}"/><text x="150" y="44" fill="${G.ink}" font-size="12" text-anchor="middle" font-family="monospace">THREATS</text><text x="150" y="93" fill="${G.ink}" font-size="11" text-anchor="middle" font-family="monospace">ERRORS</text><text x="150" y="132" fill="${G.ink}" font-size="9" text-anchor="middle" font-family="monospace">UAS</text></svg>`,
+ gradient:`<svg viewBox="0 0 320 120" width="320"><line x1="16" y1="100" x2="304" y2="100" stroke="${G.line}"/><rect x="120" y="40" width="80" height="46" rx="6" fill="${G.green}" opacity="0.18" stroke="${G.green}"/><text x="160" y="30" fill="${G.green}" font-size="10" text-anchor="middle" font-family="monospace">CALIBRATED</text><text x="40" y="104" fill="${G.red}" font-size="10" font-family="monospace">STEEP</text><text x="246" y="104" fill="${G.amber}" font-size="10" font-family="monospace">FLAT</text><path d="M40 86 L120 50" stroke="${G.muted}" fill="none"/><path d="M200 50 L280 86" stroke="${G.muted}" fill="none"/><text x="160" y="70" fill="${G.ink}" font-size="9" text-anchor="middle" font-family="monospace">command + advocacy</text></svg>`,
+ compass:`<svg viewBox="0 0 240 200" width="240"><line x1="120" y1="14" x2="120" y2="186" stroke="${G.line}"/><line x1="14" y1="100" x2="226" y2="100" stroke="${G.line}"/><text x="120" y="10" fill="${G.muted}" font-size="9" text-anchor="middle" font-family="monospace">EXPRESSIVE</text><text x="120" y="198" fill="${G.muted}" font-size="9" text-anchor="middle" font-family="monospace">CONTAINED</text><text x="6" y="103" fill="${G.muted}" font-size="9" font-family="monospace">RESERVED</text><text x="186" y="103" fill="${G.muted}" font-size="9" font-family="monospace">DIRECTIVE</text><text x="170" y="60" fill="${G.cyan}" font-size="10" text-anchor="middle" font-family="monospace">EXPRESSIVE</text><text x="64" y="60" fill="${G.cyan}" font-size="10" text-anchor="middle" font-family="monospace">AMIABLE</text><text x="64" y="146" fill="${G.cyan}" font-size="10" text-anchor="middle" font-family="monospace">ANALYTIC</text><text x="170" y="146" fill="${G.cyan}" font-size="10" text-anchor="middle" font-family="monospace">DIRECTIVE</text></svg>`,
+ loop:`<svg viewBox="0 0 300 96" width="300"><g font-family="monospace" font-size="11" fill="${G.ink}">${["STABILISE","RESET","DIAGNOSE","DECIDE"].map((t,i)=>`<rect x="${8+i*73}" y="34" width="64" height="28" rx="6" fill="${i==0?G.cyan:G.panel2||'transparent'}" opacity="${i==0?0.22:1}" stroke="${i==0?G.cyan:G.line}"/><text x="${40+i*73}" y="52" text-anchor="middle">${t}</text>${i<3?`<path d="M${72+i*73} 48 h9" stroke="${G.muted}"/><path d="M${81+i*73} 48 l-5 -3 v6 z" fill="${G.muted}"/>`:""}`).join("")}</g><text x="40" y="26" fill="${G.red}" font-size="9" text-anchor="middle" font-family="monospace">don't decide here</text></svg>`,
+ hub:`<svg viewBox="0 0 260 200" width="260"><circle cx="130" cy="100" r="30" fill="${G.cyan}" opacity="0.18" stroke="${G.cyan}"/><text x="130" y="97" fill="${G.ink}" font-size="9" text-anchor="middle" font-family="monospace">FLIGHT</text><text x="130" y="108" fill="${G.ink}" font-size="9" text-anchor="middle" font-family="monospace">DECK</text>${[["CABIN",130,24],["DISPATCH",232,70],["ATC",232,140],["MAINT",130,182],["GROUND",28,140],["ADVISORY",28,70]].map(n=>`<line x1="130" y1="100" x2="${n[1]}" y2="${n[2]}" stroke="${G.line}"/><text x="${n[1]}" y="${n[2]}" fill="${G.muted}" font-size="9" text-anchor="middle" font-family="monospace">${n[0]}</text>`).join("")}</svg>`,
+ ladder:`<svg viewBox="0 0 300 120" width="300"><g font-family="monospace" font-size="10" fill="${G.ink}">${["FACTS","OPTIONS","RISKS","DECISION","EXEC","CHECK"].map((t,i)=>`<rect x="20" y="${96-i*16}" width="120" height="13" rx="3" fill="none" stroke="${i==5?G.cyan:G.line}"/><text x="26" y="${106-i*16}">${t}</text>`).join("")}</g><path d="M170 100 q60 -40 110 -80" stroke="${G.amber}" stroke-dasharray="4 3" fill="none"/><text x="232" y="34" fill="${G.amber}" font-size="9" font-family="monospace">RPD bypass</text><text x="232" y="46" fill="${G.muted}" font-size="8" font-family="monospace">(time-critical)</text></svg>`,
+ sa:`<svg viewBox="0 0 300 150" width="300"><g font-family="monospace"><ellipse cx="120" cy="75" rx="100" ry="58" fill="none" stroke="${G.cyan}" opacity="0.5"/><ellipse cx="120" cy="75" rx="68" ry="40" fill="none" stroke="${G.cyan}" opacity="0.7"/><ellipse cx="120" cy="75" rx="36" ry="22" fill="${G.cyan}" opacity="0.12" stroke="${G.cyan}"/><text x="120" y="28" fill="${G.muted}" font-size="9" text-anchor="middle">PERCEIVE</text><text x="120" y="46" fill="${G.muted}" font-size="9" text-anchor="middle">COMPREHEND</text><text x="120" y="79" fill="${G.ink}" font-size="9" text-anchor="middle">PROJECT</text><line x1="220" y1="40" x2="252" y2="40" stroke="${G.red}"/><rect x="234" y="58" width="58" height="34" rx="5" fill="none" stroke="${G.red}"/><text x="263" y="73" fill="${G.red}" font-size="9" text-anchor="middle">STOP</text><text x="263" y="85" fill="${G.muted}" font-size="7.5" text-anchor="middle">re-look</text><text x="263" y="106" fill="${G.muted}" font-size="7.5" text-anchor="middle">discrepancy</text></g></svg>`,
+ autoladder:`<svg viewBox="0 0 300 140" width="300"><g font-family="monospace" font-size="9.5" fill="${G.ink}">${[["MANAGED / FMS",G.cyan],["FD / GUIDANCE",G.muted],["RAW / MANUAL",G.muted]].map((r,i)=>`<rect x="20" y="${14+i*38}" width="150" height="26" rx="5" fill="none" stroke="${r[1]}"/><text x="30" y="${31+i*38}">${r[0]}</text>`).join("")}<path d="M185 28 V104" stroke="${G.amber}" stroke-dasharray="4 3"/><path d="M185 104 l-4 -7 h8 z" fill="${G.amber}"/><text x="196" y="64" fill="${G.amber}" font-size="8.5">revert when</text><text x="196" y="76" fill="${G.amber}" font-size="8.5">it hinders</text><text x="20" y="132" fill="${G.muted}" font-size="8.5">level = f(task, time)</text><text x="172" y="20" fill="${G.red}" font-size="8.5">\u26a0 transition</text></g></svg>`,
+ edto:`<svg viewBox="0 0 320 180" width="320"><g font-family="monospace"><line x1="20" y1="56" x2="300" y2="56" stroke="${G.line}"/><circle cx="60" cy="56" r="3" fill="${G.cyan}"/><circle cx="260" cy="56" r="3" fill="${G.cyan}"/><circle cx="160" cy="56" r="4" fill="${G.amber}"/><text x="160" y="44" fill="${G.amber}" font-size="9" text-anchor="middle">ETP</text><path d="M160 56 Q120 16 70 24" stroke="${G.muted}" fill="none" stroke-dasharray="3 3"/><path d="M160 56 Q210 16 256 26" stroke="${G.muted}" fill="none" stroke-dasharray="3 3"/><text x="60" y="74" fill="${G.muted}" font-size="8" text-anchor="middle">DEP</text><text x="260" y="74" fill="${G.muted}" font-size="8" text-anchor="middle">DEST</text><path d="M30 96 H120 L150 116" stroke="${G.cyan}" fill="none"/><text x="34" y="92" fill="${G.muted}" font-size="7.5">drift-down</text><rect x="158" y="92" width="150" height="74" rx="5" fill="none" stroke="${G.line}"/><text x="166" y="104" fill="${G.ink}" font-size="8">TOOLKIT</text>${["Time\u2192model","A-T-M  \u00b7  P-C-P","PACE / NITS","Self  \u00b7  Fly-Breathe","Talk-Solve","What/Why/Next"].map((t,i)=>`<text x="166" y="${116+i*9}" fill="${G.muted}" font-size="7">${t}</text>`).join("")}</g></svg>`
+};
+
+/* ---------- AOV reference ---------- */
+const AOV={
+ low:{cls:"g",lab:"LOW / BUY CAPACITY"},
+ med:{cls:"a",lab:"MED / DEFER+MONITOR"},
+ high:{cls:"r",lab:"HIGH / SHED"},
+ trans:{cls:"t",lab:"TRANSITION / PRE-POSITION"}
+};
+function aovMeter(t){const m=AOV[t]||AOV.low;const order=["g","a","r","t"];
+ return `<div class="aov"><div class="aov-seg">${order.map(c=>`<i class="${c} ${c===m.cls?'on':''}"></i>`).join("")}</div><div class="aov-lab">${m.lab}</div></div>`;}
+
+/* ---------- course content ---------- */
+const MODS=[
+{id:"0",code:"0",ttl:"Foundations",sub:"How experts misdecide — and who you are",aov:"low",chips:["PSD","SAW","APK"],
+ why:"You can't pick a decision tool until you know how you misdecide — and who you become under pressure.",
+ evidence:"In well-trained crews, accidents rarely come from a knowledge gap. The two biggest contributors are failing to manage a distraction and failing to actively monitor. The reliability of modern flying breeds an expectation that nothing will go wrong — which quietly switches off your guard.",
+ concept:["Five expert failure modes recur: <span class='kw'>plan-continuation</span> (pressing past the point you should change), <span class='kw'>expectation bias</span> (seeing what you expect), <span class='kw'>overconfidence</span>, <span class='kw'>automation complacency</span>, and <span class='kw'>monitoring breakdown</span>.","Most failures happen upstream of the decision — in what you perceived. Locate any breakdown on <span class='kw'>SHELL</span> (Software, Hardware, Environment, Liveware-you, Liveware-others), not on a person to blame."],
+ svg:"yerkes",
+ mnem:"DETECT before you DECIDE • IMSAFE for self • antidote the attitude",
+ deep:"Your fast, experienced judgement is usually right — which is why it's dangerous in a novel situation that only looks familiar. Install a trigger: an unresolved discrepancy (data that doesn't fit your mental model) must stop the action and force a re-look, not be explained away. Under load you regress to your disposition, so self-knowledge is a safety tool. And when you review a past call, judge the process on what you knew at the time \u2014 a good outcome doesn't make it a good decision (that trap is called \u2018resulting\u2019).",
+ scen:{sit:"End of a long sector. Slightly fast and high on approach, then: \u201cSINK RATE.\u201d",
+   pic:"Which hazardous attitude is whispering — \u201cI can make this work\u201d (macho) or \u201cjust get it down\u201d (impulsivity)? Name it, say the antidote out loud, and arm a go-around in your mind before you need it.",
+   fo:"You're not flying and the Captain is quiet. Make the discrepancy impossible to ignore — state the number, not a feeling: \u201cSpeed's high, one dot high, unstable at the gate \u2014 go around?\u201d"},
+ checks:[
+  {q:"An indication contradicts your mental model. Best response?",o:["Discard it \u2014 probably faulty","Treat it as an unresolved discrepancy: stop and re-look","Continue and keep watching it","Ask ATC to confirm"],a:1,w:"Data that doesn't fit is the warning, not the noise. Re-look before you continue."},
+  {q:"Monotonous cruise puts you where on the arousal curve?",o:["Over-aroused","At the peak","Under-aroused \u2014 watch for missed monitoring","It doesn't apply"],a:2,w:"Under-arousal breeds complacency and missed scans. Raise engagement deliberately."},
+  {q:"A switch left wrong by maintenance. On SHELL this is\u2026",o:["Pilot error","An L\u2013L / Hardware interface issue","Environment","Software"],a:1,w:"SHELL puts the failure at an interface and avoids single-root-cause blame."}],
+ journal:"Recall an approach you continued. What single piece of data didn't fit \u2014 and did you re-look or explain it away?"},
+
+{id:"1",code:"1",ttl:"Decision frameworks",sub:"Match the model to the time",aov:"med",chips:["PSD","WLM","PRO"],
+ why:"A decision model only helps if it fits the time you have. First skill: read the clock, then pick the tool.",
+ evidence:"Two systems run on the flight deck: a fast, pattern-matching one (great for recognisable problems) and a slow, analytical one (great for novel ones). The classic error is the wrong one for the time you actually have \u2014 analysing when seconds matter, or snap-judging a genuinely new problem.",
+ concept:["Say the time available out loud, then choose. <span class='kw'>Time-critical &amp; recognisable</span> \u2192 RPD: recognise \u2192 quick mental run-through \u2192 act.","<span class='kw'>Time available or novel</span> \u2192 climb the ladder: FORDEC (Facts, Options, Risks/benefits, Decision, Execution, Check) or DODAR (Diagnose, Options, Decide, Assign, Review)."],
+ svg:"ladder",
+ mnem:"TIME FIRST \u2192 RPD (fast) or FORDEC/DODAR (deliberate). Never skip the Check.",
+ deep:"Experts over-trust recognition in novel situations that only look familiar; under acute pressure they can freeze into analysis. Cross-confirm the time with the other pilot \u2014 your sense of time is itself error-prone. The Check/Review step is the most skipped and the most valuable. When you raise a problem, state symptoms, not a conclusion \u2014 a conclusion biases the other pilot's diagnosis.",
+ scen:{sit:"Unusual engine indication approaching oceanic entry. Coast-out in about 8 minutes.",
+   pic:"Time-critical (RPD) or time-available (DODAR)? You're about to lose easy diversion options \u2014 that shortens your clock. Decide the clock first, then the model.",
+   fo:"You think there's more time than the Captain does. Offer the re-appraisal without grabbing command: \u201cI make it 8 minutes to coast-out \u2014 do we have time for DODAR?\u201d"},
+ checks:[
+  {q:"Uncontained fire vs a weather diversion \u2014 which gets the fast model?",o:["Both analytical","Fire \u2192 RPD; weather \u2192 analytical","Both RPD","Weather \u2192 RPD"],a:1,w:"Match speed to time. Fire is time-critical; a weather divert usually has time."},
+  {q:"The most-skipped, most-valuable FORDEC step?",o:["Facts","Options","Check","Decision"],a:2,w:"Closing the loop catches a decision that isn't working."},
+  {q:"Best practice before choosing a model?",o:["Pick the one you prefer","State and cross-confirm the time available","Always analyse","Ask ATC"],a:1,w:"Time perception is error-prone \u2014 confirm it aloud."}],
+ journal:"Your last non-normal \u2014 which model did you use, and was it matched to the time you really had?"},
+
+{id:"2",code:"2",ttl:"TEM",sub:"The operating system",aov:"med",chips:["PRO","WLM","SAW","LTW"],
+ why:"Your decision model runs inside a bigger system. TEM is that system: spot threats, trap errors, recover before it bites.",
+ evidence:"Humans are fallible and errors are inevitable; safety comes from managing the chain, not pretending it won't form. Every other skill plugs into TEM.",
+ concept:["<span class='kw'>Threats \u2192 Errors \u2192 Undesired Aircraft State.</span> Three defences: anticipate/avoid, trap/detect, mitigate/recover.","Threats are <span class='kw'>environmental</span> (weather, terrain, ATC, airports \u2014 outside your control) or <span class='kw'>operational</span> (ops pressure, MEL, cabin, dispatch \u2014 some control); expected or unexpected; and <span class='kw'>latent</span> (fatigue after a short layover, complacency on a routine arrival)."],
+ svg:"funnel",
+ mnem:"A-T-M: Anticipate \u00b7 Trap \u00b7 Mitigate. Brief \u201croutine\u201d as a threat too.",
+ deep:"The trap is the latent/expected threat \u2014 it feels benign because it's familiar, so it gets under-briefed. Treat \u201croutine\u201d as a threat category. And extend the funnel beyond the flight deck: cabin, dispatch, maintenance, ground and ATC each catch threats you can't see \u2014 and each can introduce one. Brief them, and apply the two-challenge rule to every interface.",
+ scen:{sit:"Wet runway, a late runway change, and a braking-related MEL.",
+   pic:"As PM, lead a threat brief: name each threat and one mitigation, by phase. Treat the late change as the high-risk item.",
+   fo:"As PF, set targets so deviations are detectable \u2014 config, speeds, and a distance/decision point for the wet, shorter option."},
+ checks:[
+  {q:"Fatigue on a long sector is best classed as\u2026",o:["An environmental threat","A latent/operational threat to brief explicitly","Not a threat","An error"],a:1,w:"Latent threats feel benign and get under-briefed \u2014 name them."},
+  {q:"The three TEM defence layers are\u2026",o:["Plan, fly, land","Anticipate, trap, mitigate","Brief, check, log","See, decide, act"],a:1,w:"Anticipate/avoid \u2192 trap/detect \u2192 mitigate/recover."},
+  {q:"Dispatch sends a fuel figure that looks low. You\u2026",o:["Accept it \u2014 they're the experts","Apply the two-challenge rule across the interface","Ignore it","Divert"],a:1,w:"The two-challenge rule applies to every node, not just the other pilot."}],
+ journal:"Name one latent threat you don't normally brief \u2014 how will you surface it next time? Which external node was in play?"},
+
+{id:"3",code:"3",ttl:"Situation awareness",sub:"Shared SA & cross-monitoring",aov:"med",chips:["SAW","PSD","COM"],
+ why:"TEM needs an accurate picture. SA is the input \u2014 and it's where most errors start.",
+ evidence:"SA errors cluster at the perception level \u2014 failing to monitor available data is the single biggest category. SA is where what you believe is happening overlaps what's actually happening; the gap is where accidents live.",
+ concept:["Three levels: <span class='kw'>Perceive \u2192 Comprehend \u2192 Project.</span> Shared SA means both crew pictures are aligned.","Watch the monitoring biases: <span class='kw'>inattention blindness</span> (missing one thing while focused on another), <span class='kw'>change blindness</span> (missing a big change after an interruption), <span class='kw'>expectation bias</span> (seeing what you expect)."],
+ svg:"sa",
+ mnem:"Perceive-Comprehend-Project. Unresolved discrepancy = STOP and re-look.",
+ deep:"Under load, data that doesn't fit gets thrown away as \u201cwrong.\u201d Both heads-down or both heads-up both kill SA \u2014 one pilot always owns the big picture. Vague phrases (\u201cdoes that look right?\u201d, \u201cI think so\u201d) signal degrading SA: replace them with facts and targets.",
+ scen:{sit:"A slow fuel-quantity discrepancy develops over remote terrain.",
+   pic:"\u201cProbably a gauge\u201d is the seductive trap. Re-look: what's the number, the rate, the projection to destination?",
+   fo:"You've seen the trend. Make it un-discardable: \u201cFuel's 600 below plan and the gap's growing 50 a minute \u2014 that's bingo before destination.\u201d"},
+ checks:[
+  {q:"Which SA level carries the most errors?",o:["Level 1 Perception \u2014 failure to monitor","Level 2 Comprehension","Level 3 Projection","All equal"],a:0,w:"Most SA failures are missed or under-monitored data."},
+  {q:"Missing a large change after an interruption is\u2026",o:["Inattention blindness","Change blindness","Expectation bias","Tunnel vision"],a:1,w:"Interruptions are exactly when change blindness bites."},
+  {q:"Why is \u201cboth heads down\u201d hazardous even when both are solving the problem?",o:["It isn't","No one is flying the big picture","It's faster","ATC dislikes it"],a:1,w:"Someone must always hold the macro picture and the flight path."}],
+ journal:"When did you last reconcile a contrary cue before continuing \u2014 and what did it cost vs the risk?"},
+
+{id:"4A",code:"4A",ttl:"Command & communication",sub:"Authority gradient \u00b7 PACE \u00b7 NITS",aov:"med",chips:["LTW","COM","PRO"],
+ why:"Shared SA is built and defended through the crew. Start with the command structure and how you talk inside it.",
+ evidence:"The flight deck is a command structure, not a partnership of equals. A steep gradient silences the FO; a flat one leaves no command. The sweet spot is calibrated: clear PIC authority with active, expected FO advocacy.",
+ concept:["Duties are asymmetric. <span class='kw'>PIC</span> owns the decision and must actively pull advocacy (silence is not agreement). <span class='kw'>FO</span> owns the duty to advocate and monitor, and to escalate to the safety floor.","Escalate with <span class='kw'>PACE</span>: Probe \u2192 Alert \u2192 Challenge \u2192 Emergency. Hand over with <span class='kw'>NITS</span>: Nature, Intentions, Time, Special instructions."],
+ svg:"gradient",
+ mnem:"PACE up to the safety floor \u2022 NITS to hand over \u2022 Two-challenge rule = act if unanswered.",
+ deep:"With a check pilot or a very senior captain present, the gradient steepens invisibly and the FO's catch is lost \u2014 name it and flatten it. The two-challenge rule makes advocacy required: voice a safety concern twice; if it's still unanswered and the path is unsafe, the monitoring pilot acts. Long-haul: brief command continuity across crew rest, and hand over PF/command explicitly with NITS.",
+ scen:{sit:"An FO-flown approach is degrading. A relief pilot has just returned from rest.",
+   pic:"Coach or take control? Either way, pre-authorise dissent now: \u201cCall it the moment you see it.\u201d",
+   fo:"Pre-load your go-around words before you need them. What does your second challenge sound like out loud?"},
+ checks:[
+  {q:"You voice a safety concern twice, get no useful response, and the path is still unsafe. You\u2026",o:["Wait","Apply the two-challenge rule and act (escalate / intervene)","Stay quiet \u2014 it's the Captain's call","Log it later"],a:1,w:"Unanswered + unsafe = the monitoring pilot acts."},
+  {q:"PACE, in order, is\u2026",o:["Probe, Alert, Challenge, Emergency","Plan, Act, Check, End","Probe, Ask, Confirm, Execute","Prepare, Alert, Call, Escape"],a:0,w:"Assertiveness rises as risk and urgency rise."},
+  {q:"A NITS handover covers\u2026",o:["Numbers, Info, Time, Speed","Nature, Intentions, Time, Special instructions","Name, ID, Track, Speed","None of these"],a:1,w:"It gives the receiver a shared model and a time budget."}],
+ journal:"A time you stayed silent (FO) or assumed agreement (PIC) \u2014 which PACE rung was warranted but skipped?"},
+
+{id:"4B",code:"4B",ttl:"Personality & style-flex",sub:"Read the person, manage yourself",aov:"med",chips:["LTW","PSD","COM"],
+ why:"Same command structure, different humans. Read the person, manage yourself, keep CRM alive when styles clash.",
+ evidence:"Under stress, people regress to their disposition \u2014 and that's exactly when style clashes break CRM. The deeper trap is reacting to the style, not the message.",
+ concept:["Read behaviour on two axes \u2014 <span class='kw'>Assertiveness \u00d7 Expressiveness</span> \u2014 giving four working styles: Directive, Analytical, Amiable, Expressive. These are tendencies, not boxes \u2014 don't \u201ctype\u201d people.","You can't change them; you can manage yourself: when styles clash, the more self-aware pilot flexes first."],
+ svg:"compass",
+ mnem:"NOTICE \u2192 DIAGNOSE \u2192 FLEX \u2192 RE-CHECK. Flex the style, never the safety content.",
+ deep:"Catch your own reaction first (name it to tame it). Diagnose the gap \u2014 pace, directness, tone, or need for data. Flex one or two behaviours, then re-check the point landed. Speak their language: a Directive gets a headline + one reason; an Analytical gets data + a time budget; an Amiable gets an explicit invitation + silence to fill; an Expressive gets acknowledgement before facts. Cross-cultural: don't read a high-power-distance FO's silence as agreement \u2014 invite explicitly and repeatedly.",
+ scen:{sit:"Same degrading approach \u2014 now the Captain is Directive and the FO is Amiable.",
+   pic:"You feel impatience rising at the hesitation. Notice it. Now flex: slow down, ask, and wait in the silence for the input.",
+   fo:"Your default is to defer. Notice that. Override it with a pre-scripted line and a fact, not a feeling."},
+ checks:[
+  {q:"Fast Directive paired with a slow Analytical under time pressure. Your flex?",o:["Push harder","Give a time budget so their analysis fits the clock","Take over","Go silent"],a:1,w:"Protect their analysis by bounding it \u2014 don't crush it."},
+  {q:"Best move to surface input from an Amiable, low-assertive crewmate?",o:["Wait for them to speak","Explicitly invite input and leave silence to fill","Decide for them","Tell them to be assertive"],a:1,w:"Invitation plus space pulls the catch out."},
+  {q:"\u201cName it to tame it\u201d at a style mismatch is for\u2026",o:["Labelling the other person","Labelling your own reaction so it doesn't drive your tone","Naming the aircraft state","Nothing"],a:1,w:"Self-labelling blunts the reaction so information keeps flowing."}],
+ journal:"A time a crewmate's style grated on you \u2014 what reaction did you notice, how did you flex, and did the safety point still land?"},
+
+{id:"5",code:"5",ttl:"Startle & surprise",sub:"Don't decide inside the window",aov:"trans",chips:["SAW","FPM","PSD"],
+ why:"With the crew calibrated, train for the worst input: the sudden one. Startle degrades you for ~30 seconds \u2014 don't decide inside it.",
+ evidence:"A startle gives ~5\u201310 seconds of motor disturbance but up to ~30 seconds of degraded thinking \u2014 monitoring, SA, problem-solving and communication all drop. The danger is acting inside that window.",
+ concept:["Run the loop: <span class='kw'>Stabilise</span> (fly/navigate) \u2192 <span class='kw'>Reset</span> (breathe, verbalise, regain capacity) \u2192 <span class='kw'>Diagnose</span> \u2192 <span class='kw'>Decide</span>.","Reactive fork: <span class='kw'>No Time</span> (fire/smoke/security) \u2192 act &amp; communicate; <span class='kw'>Time available</span> \u2192 create more time \u2192 plan \u2192 communicate. Default split: Captain manages/decides, FO flies \u2014 until the Captain elects otherwise."],
+ svg:"loop",
+ mnem:"FLY \u00b7 BREATHE \u00b7 TALK \u00b7 THEN SOLVE. First fork: No Time vs Time.",
+ deep:"Your fast recognition system fires first under startle and can drive a wrong reflexive action or a premature shutdown. Rehearse black-swans so the surprise is smaller; unload before you reload the problem. In the WOCL (~0200\u20130600) recovery is slower and judgement poorer \u2014 fatigue performs like alcohol. With the augmented crew asleep you're briefly near single-pilot: call the other pilot early. Cabin smoke is evaluated before you fix its criticality \u2014 an oven odour may be a Time threat; an unconfirmed fire is No Time. MEMORY ITEMS FIRST \u2014 the do-not-decide window covers diagnosis and discretionary decisions only; required immediate-action / memory items (e.g. TCAS RA, EGPWS terrain pull-up, windshear escape, stall recovery, V1-cut) are trained reflexive responses executed first per type QRH/FCOM, never delayed for the window.",
+ scen:{sit:"Master warning in cruise. WOCL. The second pilot is in rest.",
+   pic:"First 10 seconds: stabilise, call the resting pilot, regain capacity. Do NOT act on a diagnosis yet.",
+   fo:"Alone and flying for a moment \u2014 resist the reflexive control input and the premature shutdown. Fly the aircraft first."},
+ checks:[
+  {q:"Roughly how long can thinking stay degraded after a startle?",o:["~3 s","~30 s","~5 min","No effect"],a:1,w:"Up to ~30 s of degraded processing \u2014 don't decide inside it."},
+  {q:"First priority on a startle?",o:["Diagnose","Stabilise / aviate","Shut something down","Call ATC"],a:1,w:"Fly first; cognition and decisions come after the window."},
+  {q:"An unconfirmed cabin fire that won't extinguish is\u2026",o:["A Time threat","A No-Time threat \u2192 land ASAP","Not your problem","A drill"],a:1,w:"No-Time fork: act and communicate; plan for diversion/evacuation."}],
+ journal:"Your last in-flight startle \u2014 what did you do in the first 10 seconds, and would the loop have changed it?"},
+
+{id:"6",code:"6",ttl:"Automation",sub:"Human\u2013automation teaming",aov:"med",chips:["FPA","SAW","WLM"],
+ why:"Modern startle and workload increasingly come from the automation. Manage the machine as a crew member, not a black box.",
+ evidence:"More automation means more tasks (managing and monitoring it) and higher mental load, not less. Automation bias \u2014 trusting the box over contradictory raw data \u2014 has been causal in major accidents. On an anomaly, crews fixate on \u201cfixing\u201d it at the wrong level.",
+ concept:["Choose the automation level to match the task and the time: <span class='kw'>raw/manual \u2192 flight-director/guidance \u2192 fully managed.</span>","Mode and level changes are high-vulnerability moments. CPDLC/data-link adds heads-down load \u2014 time it away from busy phases.","The teaming is the same on both flight-deck philosophies \u2014 fly-by-wire with envelope protection and managed/selected guidance, or more directly-coupled controls with an MCP: know the active mode, announce changes, cross-check raw vs computed, revert when it hinders. <span class='kw'>Type-specific reversion logic lives in your FCOM/FCTM \u2014 this trains the behaviour, not the procedure.</span>"],
+ svg:"autoladder",
+ mnem:"\u201cWhat's it doing? Why? What next?\u201d \u2022 When in doubt, lower the automation.",
+ deep:"Complacency rots monitoring of the system you trust most; mode confusion gets worse when you troubleshoot up the ladder instead of reverting down. Announce every mode/level change to close the SA loop, cross-check raw against computed, and pick the level that reduces your workload now \u2014 sometimes that's hand-flying. A sudden reversion can trigger startle \u2014 run the recovery loop (Module 5) first, then troubleshoot.",
+ scen:{sit:"A mode reversion on descent. The aircraft isn't doing what you expect. Terminal area approaching.",
+   pic:"Keep troubleshooting the FMS, or revert and fly? With high vulnerability approaching, lower the automation and fly the path.",
+   fo:"As PM you saw the annunciation the PF missed. Call it plainly, even though it questions the selection: \u201cMode's reverted to V/S, we're not tracking the path.\u201d"},
+ checks:[
+  {q:"Does more automation reduce workload?",o:["Always","Not necessarily \u2014 it changes and adds tasks","Never","Only in cruise"],a:1,w:"It shifts work to managing and monitoring the system."},
+  {q:"The three mode-awareness questions are\u2026",o:["Where / When / Who","What's it doing / Why / What next","Up / Down / Hold","Fast / Slow / Stop"],a:1,w:"They keep you ahead of the automation."},
+  {q:"Mode confusion near high vulnerability \u2014 default action?",o:["Troubleshoot up a level","Lower the automation and fly the path","Hold the mode","Call dispatch"],a:1,w:"Revert down, fly, then diagnose with time."}],
+ journal:"Your last automation surprise \u2014 did you troubleshoot up or revert down, and what did the time available dictate?"},
+
+{id:"7",code:"7",ttl:"Wider-team CRM",sub:"The resource network",aov:"med",chips:["LTW","COM","WLM","PRO"],
+ why:"You're one node in a bigger team. Most big long-haul decisions are joint \u2014 learn to use the whole network, and manage it as a threat too.",
+ evidence:"CRM is the use of all resources \u2014 cabin, dispatch/operational control, maintenance, ground/load, ATC, and external advisory. Every node is at once a resource to use and a threat that can introduce error. The discipline that protects the flight deck \u2014 clear request, read-back, shared model, time budget \u2014 extends to all of them.",
+ concept:["Brief any partner with <span class='kw'>NITS</span> and a time budget. Gate cabin/ground interruptions with the <span class='kw'>sterile-flight-deck</span> rule (high vulnerability = safety-only).","Apply the <span class='kw'>two-challenge rule</span> to every interface \u2014 challenge a fuel figure, a clearance, or a deferral that doesn't fit. In several regimes the dispatcher shares operational control with you \u2014 treat them as a co-owner, not a service desk."],
+ svg:"hub",
+ mnem:"NITS to brief any node \u2022 sterile-gate the interruptions \u2022 two-challenge every interface.",
+ deep:"One en-route fault can light up the whole network at once \u2014 maintenance (troubleshoot/MEL), dispatch (re-plan, fuel, alternate, EDTO), ATC (reroute/priority/oceanic contingency), cabin (NITS, prepare). The PIC's job is to sequence and time-budget the network, not solve it all in parallel. Over oceanic airspace, expect latency on every channel \u2014 build it into the clock.",
+ scen:{sit:"An en-route technical fault, oceanic, WOCL, with commercial pressure to continue.",
+   pic:"You can't talk to everyone at once. Sequence it: stabilise, then maintenance for the technical picture, dispatch for the plan, ATC for the routing, cabin with NITS \u2014 each with a time budget.",
+   fo:"You run ATC and dispatch while the Captain works the fault. Feed back confirmed numbers and the real clock."},
+ checks:[
+  {q:"A fault lights up maintenance, dispatch, ATC and cabin. The PIC's primary role is to\u2026",o:["Solve them all in parallel","Sequence and time-budget the nodes","Hand everything to the FO","Wait it out"],a:1,w:"Sequence, don't swarm \u2014 protect the flight path and the clock."},
+  {q:"In a shared-control regime, dispatch is best treated as\u2026",o:["A service desk","A co-owner of the operational picture","ATC","Optional"],a:1,w:"Shared operational control means co-owner \u2014 give and take advocacy."},
+  {q:"The two-challenge rule applies to\u2026",o:["Only the other pilot","Every interface \u2014 cabin, dispatch, maintenance, ATC","Only ATC","No one"],a:1,w:"Challenge any input that doesn't fit, whoever it came from."}],
+ journal:"A recent flight \u2014 which external node mattered most, and did you treat it as a resource, a threat, or both?"},
+
+{id:"8",code:"8",ttl:"Integration capstone",sub:"Bring it together \u2192 into the sim",aov:"high",chips:["PSD","SAW","WLM","LTW"],
+ why:"Real events stack threats; the skills don't fire one at a time. Bring it together \u2014 then take a real decision into the sim.",
+ evidence:"In a real event the competencies fire together under genuine constraints \u2014 time, fatigue, automation, gradient, commercial pressure, and the wider team.",
+ concept:["The integration index, in order of use: <span class='kw'>Time \u2192 model</span> (RPD/FORDEC/DODAR) \u00b7 <span class='kw'>Threats</span> (A-T-M) \u00b7 <span class='kw'>SA</span> (Perceive-Comprehend-Project) \u00b7 <span class='kw'>Gradient</span> (PACE/NITS + flex to disposition) \u00b7 <span class='kw'>Self</span> (IMSAFE / attitude antidote / arousal) \u00b7 <span class='kw'>Startle</span> (Fly-Breathe-Talk-Solve) \u00b7 <span class='kw'>Automation</span> (What/Why/Next) \u00b7 <span class='kw'>Network</span> (sequence &amp; time-budget)."],
+ svg:"edto",
+ mnem:"Run the index, not your gut. Buy time and capacity first.",
+ deep:"A single-system failure past the equal-time point, in the WOCL, with an augmented crew and pressure to continue vs divert to a remote alternate. Drift-down limits terrain clearance; EDTO budgets the decision; fatigue degrades the crew that must now run a deliberate analytical decision \u2014 so create more time first. Set the gradient to the dispositions present so the dissent gets heard.",
+ scen:{sit:"EDTO single-system failure past the equal-time point \u2192 divert-or-continue.",
+   pic:"Run DODAR aloud, assign the relief pilot, and pull advocacy. Own the commercial pressure so it doesn't own you.",
+   fo:"You favour an earlier diversion. Escalate via PACE to the right rung and run the NITS handover as duties shift."},
+ checks:[
+  {q:"Past the ETP with a system loss, \u201ccreate more time\u201d means\u2026",o:["Fly faster","Hold/vector/slow to buy decision time and capacity","Land immediately","Continue regardless"],a:1,w:"Buy time and capacity before committing to a complex decision."},
+  {q:"A time-available diversion decision best fits which model?",o:["RPD","Analytical \u2014 DODAR/FORDEC","No model","A coin toss"],a:1,w:"Use the deliberate ladder when time allows."},
+  {q:"In the WOCL your workload plan should\u2026",o:["Stay the same","Shed and buy capacity earlier; expect slower recovery","Add tasks","Ignore fatigue"],a:1,w:"Degraded alertness means earlier shedding and slower recovery."}],
+ journal:"Write your divert-or-continue decision as a full entry and bring it to the sim brief \u2014 the facilitator will fly a variant of your decision."}
+];
+
+/* ---------- quick reference + glossary + journal fields ---------- */
+const QUICKREF=[
+ ["AOV tiers \u2192 workload verb","\ud83d\udfe2 Low \u2192 BUY CAPACITY (do tasks now) \u00b7 \ud83d\udfe1 Med \u2192 DEFER + MONITOR (essential only) \u00b7 \ud83d\udd34 High \u2192 SHED (flight path only) \u00b7 \u26a1 Transition \u2192 PRE-POSITION (sterile the moment). Step up on anticipation, not occurrence."],
+ ["Pick a decision model","TIME FIRST. Time-critical & recognisable \u2192 RPD. Time available / novel \u2192 FORDEC or DODAR. Never skip the Check."],
+ ["PACE (escalate)","Probe \u2192 Alert \u2192 Challenge \u2192 Emergency. Two-challenge rule: say it twice; if unanswered and unsafe, act."],
+ ["NITS (hand over / brief a partner)","Nature \u00b7 Intentions \u00b7 Time available \u00b7 Special instructions."],
+ ["Startle","FLY \u00b7 BREATHE \u00b7 TALK \u00b7 THEN SOLVE. First fork: No Time vs Time. Don't decide for ~30 s."],
+ ["Style-flex","NOTICE your reaction \u2192 DIAGNOSE the gap \u2192 FLEX one or two behaviours \u2192 RE-CHECK. Flex the style, never the safety content."],
+ ["Hazardous attitudes \u2192 antidote","Anti-authority \u2192 follow the rules \u00b7 Impulsivity \u2192 think first \u00b7 Invulnerability \u2192 it could happen to me \u00b7 Macho \u2192 taking chances is foolish \u00b7 Resignation \u2192 I can make a difference."],
+ ["IMSAFE (self-check)","Illness \u00b7 Medication \u00b7 Stress \u00b7 Alcohol \u00b7 Fatigue \u00b7 Emotion."],
+ ["Wider team","NITS to brief any node \u00b7 sterile-gate interruptions by AOV \u00b7 two-challenge every interface \u00b7 sequence & time-budget the network."]
+];
+const GLOSS=[["ADM","Aeronautical Decision-Making"],["AOV","Areas of Vulnerability"],["CPDLC","Controller\u2013Pilot Data-Link Comms"],["CRM","Crew Resource Management"],["DODAR","Diagnose-Options-Decide-Assign-Review"],["EBT","Evidence-Based Training"],["EDTO","Extended Diversion Time Ops"],["ETP","Equal-Time Point"],["FORDEC","Facts-Options-Risks-Decision-Execution-Check"],["FRMS","Fatigue Risk Management System"],["IMSAFE","Illness-Medication-Stress-Alcohol-Fatigue-Emotion"],["MEL","Minimum Equipment List"],["MSA","Minimum Sector Altitude"],["NITS","Nature-Intentions-Time-Special"],["NOTECHS","Non-Technical Skills"],["PACE","Probe-Alert-Challenge-Emergency"],["PF / PM","Pilot Flying / Pilot Monitoring"],["RPD","Recognition-Primed Decision"],["SA","Situation Awareness"],["SHELL","Software-Hardware-Environment-Liveware(-Liveware)"],["TEM","Threat & Error Management"],["UAS","Undesired Aircraft State"],["WOCL","Window of Circadian Low"]];
+const JFIELDS=[["sector","Sector / phase",""],["aov","AOV tier at the time","sel"],["sit","Situation (facts only, no conclusion)","ta"],["time","Time available \u2192 model used (RPD / FORDEC / DODAR)",""],["threat","Threat(s) anticipated & how trapped",""],["seat","My seat & gradient \u2014 advocacy invited/offered? PACE rung",""],["self","Self-state: arousal \u00b7 hazardous attitude felt + antidote",""],["disp","Disposition read & how I flexed",""],["ext","Extended team: node(s) & coordination tool (NITS / sterile gate)",""],["auto","Automation level chosen & why",""],["decide","Decision \u2192 outcome \u2192 repeat / change","ta"],["take","One thing to carry to the line / next recurrent event",""]];
+
+/* ---------- state ---------- */
+let progress=store.get("dl_progress",{});
+let journal=store.get("dl_journal",[]);
+let theme=store.get("dl_theme","dark");
+let seat="pic";
+document.documentElement.dataset.theme=theme;
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const app=$("#app");
+function esc(s){return s}
+function isDone(id){return !!progress[id]}
+function pct(){return Math.round(MODS.filter(m=>isDone(m.id)).length/MODS.length*100)}
+function setBarAov(t){$("#barAov").innerHTML=t?aovMeter(t):""}
+function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("on");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("on"),1800)}
+function scrollTop(){window.scrollTo(0,0)}
+
+/* ---------- menu ---------- */
+function openMenu(){$("#mProg").textContent=pct()+"%";$("#jCount").textContent=journal.length||"";$("#scrim").classList.add("on");$("#sheet").classList.add("on")}
+function closeMenu(){$("#scrim").classList.remove("on");$("#sheet").classList.remove("on")}
+function toggleTheme(){theme=theme==="dark"?"light":"dark";document.documentElement.dataset.theme=theme;store.set("dl_theme",theme);closeMenu();toast(theme==="dark"?"Night mode":"Day mode")}
+function resetAll(){if(confirm("Reset all module progress? Journal entries are kept.")){progress={};store.set("dl_progress",progress);closeMenu();go("home");toast("Progress reset")}}
+
+/* ---------- router ---------- */
+let current="home";
+function go(v,arg){closeMenu();current=v;scrollTop();
+ if(v==="home")return renderHome();
+ if(v==="module")return renderModule(arg);
+ if(v==="quickref")return renderQuickref();
+ if(v==="aov")return renderAov();
+ if(v==="glossary")return renderGlossary();
+ if(v==="journal")return renderJournal();
+ if(v==="settings")return renderSettings();
+ if(v==="library")return renderLibrary();
+ if(v==="references")return renderReferences();
+ if(v==="dashboard")return renderDashboard();
+ if(v==="review")return renderReview();
+}
+
+/* ---------- views ---------- */
+function renderHome(){setBarAov(null);
+ const done=MODS.filter(m=>isDone(m.id)).length;
+ app.innerHTML=`
+ <section class="hero">
+   <div class="eyebrow">Self-study \u00b7 long-haul EBT</div>
+   <h1 class="h1">Decision Lab</h1>
+   <p class="lede">A self-paced cognitive pre-load for experienced crews. Nine short modules \u2014 about 20\u201330 minutes each \u2014 that target how expert crews actually misdecide, then test it from both seats.</p>
+ </section>
+ ${homeCTA()}
+ <div class="gauge">
+   <div class="num">${pct()}<span style="font-size:15px">%</span></div>
+   <div style="flex:1"><div class="meta">${done} of ${MODS.length} modules complete</div><div class="track"><i style="width:${pct()}%"></i></div></div>
+ </div>
+ <div class="sect-lab">Modules</div>
+ <div class="grid">
+ ${MODS.map(m=>`
+   <button class="tile" onclick="go('module','${m.id}')">
+     <span class="dot ${AOV[m.aov].cls}"></span>
+     ${isDone(m.id)?`<span class="done"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg></span>`:``}
+     <span class="code">${m.code}</span>
+     <span><span class="ttl">${m.ttl}</span><span class="sub">${m.sub}</span></span>
+   </button>`).join("")}
+ </div>
+ <div class="sect-lab">On the flight bag</div>
+ <div class="grid">
+   <button class="tile" onclick="go('quickref')"><span class="code">\u2691</span><span><span class="ttl">Quick reference</span><span class="sub">Every tool on one card</span></span></button>
+   <button class="tile" onclick="go('journal')"><span class="code">\u270e</span><span><span class="ttl">Decision journal</span><span class="sub">${journal.length} entr${journal.length===1?'y':'ies'} \u2192 bridge to the sim</span></span></button>
+ </div>
+ <p class="foot">For current, type-rated airline crews (PIC / FO) on Airbus &amp; Boeing wide-bodies. A CRM/decision layer that complements \u2014 never overrides \u2014 your FCOM / FCTM / QRH / SOPs.<br>Carrier- and vendor-neutral \u00b7 ICAO / FAA / EASA / Transport Canada.<br>On iPad: Share \u2192 <b>Add to Home Screen</b> for a full-screen, offline app.</p>`;
+}
+
+function diagram(key){return key&&SVG[key]?`<div class="diagram">${SVG[key]}</div>`:""}
+
+function renderModule(id){
+ const m=MODS.find(x=>x.id===id);if(!m)return go("home");
+ seat="pic";setBarAov(m.aov);
+ app.innerHTML=`
+ <section class="mhead">
+   <div class="chips">${m.chips.map(c=>`<span class="chip">${c}</span>`).join("")}<span class="chip" style="color:${AOV[m.aov].cls==='g'?'var(--green)':AOV[m.aov].cls==='a'?'var(--amber)':AOV[m.aov].cls==='r'?'var(--red)':'var(--cyan)'}">AOV \u00b7 ${m.aov.toUpperCase()}</span></div>
+   <div class="eyebrow">Module ${m.code}</div>
+   <h2 class="mtitle">${m.ttl}</h2>
+   <div class="why"><svg viewBox="0 0 24 24"><path d="M12 2l2.4 6.9H22l-6 4.6 2.3 7L12 16.9 5.7 20.5 8 13.5l-6-4.6h7.6z"/></svg><span>Why now: ${m.why}</span></div>
+ </section>
+
+ <div class="panel"><div class="zlab">Why it matters</div><p>${m.evidence}</p></div>
+
+ <div class="panel"><div class="zlab">Core concept</div>${m.concept.map(p=>`<p>${p}</p>`).join("")}${diagram(m.svg)}</div>
+
+ <div class="mnem"><svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg><b>${m.mnem}</b></div>
+
+ <div style="margin:14px 0">
+   <button class="reveal-btn" id="revBtn" onclick="toggleReveal()"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg> Why experienced crews get this wrong</button>
+   <div class="reveal-body" id="revBody"><div class="reveal-inner">${m.deep}</div></div>
+ </div>
+
+ <div class="panel"><div class="zlab">Dual-seat \u2014 same situation, both seats</div>
+   <div class="scen-sit">${m.scen.sit}</div>
+   <div class="seat"><button id="seatPic" class="on" onclick="setSeat('pic')">PIC \u25b8</button><button id="seatFo" onclick="setSeat('fo')">FO \u25b8</button></div>
+   <div class="seat-body"><div class="seat-tag" id="seatTag">FROM THE LEFT SEAT</div><div id="seatTxt">${m.scen.pic}</div></div>
+ </div>
+
+ <div class="panel"><div class="zlab">Check your understanding</div>
+   <div id="quiz">${m.checks.map((c,i)=>quizHTML(c,i)).join("")}</div>
+ </div>
+
+ <div class="panel" style="border-color:var(--cyan-dim)"><div class="zlab">Decision journal prompt</div>
+   <p>${m.journal}</p>
+   <div class="cta"><button class="btn" onclick="go('journal')">Open journal</button></div>
+ </div>
+
+ <div class="cta">
+   ${prevId(id)?`<button class="btn" onclick="go('module','${prevId(id)}')">\u2039 Prev</button>`:``}
+   <button class="btn primary" id="completeBtn" onclick="complete('${id}')" ${allAnswered(m)?'':'disabled'}>${isDone(id)?'\u2713 Completed':'Mark complete'}</button>
+   ${nextId(id)?`<button class="btn" onclick="go('module','${nextId(id)}')">Next \u203a</button>`:``}
+ </div>
+ <p class="foot">${idxOf(id)+1} of ${MODS.length}</p>`;
+ window._mod=m;window._answered={};window._conf={};
+}
+
+function quizHTML(c,i){
+ return `<div class="q" data-qi="${i}">
+   <div class="q-text"><span class="n mono">Q${i+1}</span>${c.q}</div>
+   <div class="conf" data-ci="${i}" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0"><span class="sub" style="margin-right:2px">How sure?</span>${["Guess","Fairly sure","Certain"].map((lab,k)=>`<button class="cbtn" onclick="setConf(${i},${k+1})">${lab}</button>`).join("")}</div>
+   ${c.o.map((opt,oi)=>`<button class="opt" onclick="answer(${i},${oi})"><span class="mk"><svg viewBox="0 0 24 24" style="display:none"><path d="M5 12l5 5L20 7"/></svg></span><span>${opt}</span></button>`).join("")}
+   <div class="why-line" id="why-${i}" style="display:none"></div>
+ </div>`;
+}
+function answer(qi,oi){
+ const m=window._mod;const c=m.checks[qi];const q=document.querySelector(`.q[data-qi="${qi}"]`);
+ if(window._answered[qi]!==undefined)return;
+ window._answered[qi]=oi;recordCheck(m.id,qi,oi===c.a);
+ const opts=q.querySelectorAll(".opt");
+ opts.forEach((o,k)=>{o.classList.add("locked");
+   if(k===c.a){o.classList.add("correct");o.querySelector("svg").style.display="block"}
+   if(k===oi&&oi!==c.a){o.classList.add("wrong")}});
+ const w=q.querySelector(`#why-${qi}`);
+ w.style.display="block";
+ w.innerHTML=(oi===c.a?"<b>Correct.</b> ":"<b style='color:var(--red)'>Not quite.</b> ")+c.w;
+ const btn=$("#completeBtn");if(btn&&allAnswered(m))btn.disabled=false;
+}
+function allAnswered(m){return m.checks.every((_,i)=>window._answered&&window._answered[i]!==undefined)}
+function complete(id){const first=!progress[id];progress[id]=true;store.set("dl_progress",progress);
+ if(first)scheduleReview(id);else advanceReview(id);
+ toast("Module "+MODS.find(x=>x.id===id).code+(first?" complete":" reviewed"));
+ if(dueReviews().length)go("review");else{const n=nextId(id);if(n&&first)go("module",n);else go("home");}}
+
+function setSeat(s){seat=s;const m=window._mod;
+ $("#seatPic").classList.toggle("on",s==="pic");$("#seatFo").classList.toggle("on",s==="fo");
+ $("#seatTag").textContent=s==="pic"?"FROM THE LEFT SEAT (PIC)":"FROM THE RIGHT SEAT (FO)";
+ $("#seatTxt").textContent=s==="pic"?m.scen.pic:m.scen.fo;}
+function toggleReveal(){$("#revBtn").classList.toggle("open");$("#revBody").classList.toggle("open")}
+
+function idxOf(id){return MODS.findIndex(m=>m.id===id)}
+function nextId(id){const i=idxOf(id);return i<MODS.length-1?MODS[i+1].id:null}
+function prevId(id){const i=idxOf(id);return i>0?MODS[i-1].id:null}
+
+function renderQuickref(){setBarAov(null);
+ app.innerHTML=`<section class="mhead"><div class="eyebrow">On the flight bag</div><h2 class="mtitle">Quick reference</h2>
+ <p class="why" style="color:var(--muted)"><span>Every tool from the nine modules, on one card. Skim before a sim or a sector.</span></p></section>
+ ${QUICKREF.map(r=>`<div class="ref"><h4>${r[0]}</h4><p>${r[1]}</p></div>`).join("")}
+ <div class="cta"><button class="btn primary" onclick="go('home')">Done</button></div><p class="foot">&nbsp;</p>`;
+}
+function renderAov(){setBarAov("trans");
+ app.innerHTML=`<section class="mhead"><div class="eyebrow">Reference</div><h2 class="mtitle">AOV \u2014 Areas of Vulnerability</h2>
+ <p class="why" style="color:var(--muted)"><span>Where and when a flight is at higher risk of a flight-path deviation \u2014 so you pre-position attention before the moment arrives. Vulnerability = higher likelihood OR higher consequence.</span></p></section>
+ <div class="ref"><h4>\ud83d\udfe2 Low \u2014 BUY CAPACITY</h4><p>Level, comfortably above MSA. One pilot owns the path at normal scan. Do upcoming tasks now to reduce future load.</p></div>
+ <div class="ref"><h4>\ud83d\udfe1 Medium \u2014 DEFER + MONITOR</h4><p>MSA to ~10,000 ft; climbs/descents above MSA; taxi. Elevated scan; essential, time-critical tasks only.</p></div>
+ <div class="ref"><h4>\ud83d\udd34 High \u2014 SHED</h4><p>All flight below MSA; on/near a runway. Both pilots on the path, high scan. Flight-path tasks only, brief and necessary.</p></div>
+ <div class="ref"><h4>\u26a1 Transition \u2014 PRE-POSITION</h4><p>Lateral/vertical/speed change, last 1,000 ft before level-off, transition altitudes, upcoming turns. Sterile the moment; pre-position attention.</p></div>
+ <div class="ref"><h4>The rule</h4><p class="sm">Step up a tier on <b style="color:var(--cyan)">anticipation, not occurrence</b> \u2014 before the runway, the change, or the boundary arrives.</p></div>
+ <div class="cta"><button class="btn primary" onclick="go('home')">Done</button></div><p class="foot">&nbsp;</p>`;
+}
+function renderGlossary(){setBarAov(null);
+ app.innerHTML=`<section class="mhead"><div class="eyebrow">Reference</div><h2 class="mtitle">Glossary</h2></section>
+ <input class="search" id="glsearch" placeholder="Search terms\u2026" oninput="filterGloss(this.value)">
+ <div id="gllist">${GLOSS.map(g=>`<div class="gl"><b>${g[0]}</b><span>${g[1]}</span></div>`).join("")}</div>
+ <div class="cta"><button class="btn primary" onclick="go('home')">Done</button></div><p class="foot">&nbsp;</p>`;
+}
+function filterGloss(v){v=v.toLowerCase();
+ $("#gllist").innerHTML=GLOSS.filter(g=>g[0].toLowerCase().includes(v)||g[1].toLowerCase().includes(v))
+  .map(g=>`<div class="gl"><b>${g[0]}</b><span>${g[1]}</span></div>`).join("")||`<p class="sm" style="color:var(--muted);padding:8px 2px">No match.</p>`;
+}
+
+function renderJournal(){setBarAov(null);
+ app.innerHTML=`<section class="mhead"><div class="eyebrow">Self-review</div><h2 class="mtitle">Decision journal</h2>
+ <p class="why" style="color:var(--muted)"><span>Log one real decision and review it later \u2014 against what you knew at the time. Saved on this device.</span></p></section>
+   <div style="background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--cyan);border-radius:var(--r);padding:10px 14px;margin:0 0 12px"><span class="sub">Reviewing a past call? Score the <b>process</b> on what you knew then — a good outcome doesn't make it a good decision.</span></div>
+   <div style="display:flex;gap:8px;margin-bottom:10px"><button class="cbtn ${journalMode==='quick'?'on':''}" onclick="setJMode('quick')">Quick</button><button class="cbtn ${journalMode==='full'?'on':''}" onclick="setJMode('full')">Full</button></div>
+ <div class="panel">
+   ${JFIELDS.filter(f=>journalMode==="full"||QUICK.includes(f[0])).map(f=>{
+     if(f[2]==="sel")return `<div class="field"><label>${f[1]}</label><select id="jf_${f[0]}"><option value="">\u2014</option><option>\ud83d\udfe2 Low</option><option>\ud83d\udfe1 Medium</option><option>\ud83d\udd34 High</option><option>\u26a1 Transition</option></select></div>`;
+     if(f[2]==="ta")return `<div class="field"><label>${f[1]}</label><textarea id="jf_${f[0]}"></textarea></div>`;
+     return `<div class="field"><label>${f[1]}</label><input id="jf_${f[0]}"></div>`;}).join("")}
+   <div class="cta"><button class="btn primary" onclick="saveEntry()">Save entry</button></div>
+ </div>
+ <div class="sect-lab">Saved entries</div>
+ <div id="entries"></div>
+ ${journal.length?`<div class="cta"><button class="btn" onclick="copyJournal()">Copy all</button><button class="btn" onclick="clearJournal()">Clear all</button></div>`:``}
+ <p class="foot">&nbsp;</p>`;
+ renderEntries();
+}
+function renderEntries(){
+ const el=$("#entries");if(!el)return;
+ if(!journal.length){el.innerHTML=`<p class="sm" style="color:var(--muted);padding:4px 2px">No entries yet \u2014 your first decision goes here.</p>`;return}
+ el.innerHTML=journal.slice().reverse().map(e=>`<div class="entry"><div class="meta">${e.date} \u00b7 ${e.sector||"sector"} \u00b7 ${e.aov||""}</div>
+   ${e.sit?`<div class="ln"><span>Situation:</span> ${e.sit}</div>`:``}
+   ${e.decide?`<div class="ln"><span>Decision:</span> ${e.decide}</div>`:``}
+   ${e.take?`<div class="ln"><span>Carry:</span> ${e.take}</div>`:``}
+ </div>`).join("");
+}
+function saveEntry(){
+ const e={date:new Date().toLocaleDateString(undefined,{month:"short",day:"numeric"})};
+ let any=false;JFIELDS.forEach(f=>{const v=($("#jf_"+f[0])||{}).value||"";e[f[0]]=v;if(v.trim())any=true});
+ if(!any){toast("Add something first");return}
+ journal.push(e);store.set("dl_journal",journal);renderEntries();
+ JFIELDS.forEach(f=>{const el=$("#jf_"+f[0]);if(el)el.value=""});
+ window.scrollTo({top:0,behavior:"smooth"});toast("Entry saved");
+}
+function clearJournal(){if(confirm("Delete all journal entries?")){journal=[];store.set("dl_journal",journal);renderJournal();toast("Journal cleared")}}
+function copyJournal(){
+ const txt=journal.map(e=>JFIELDS.map(f=>e[f[0]]?(f[1]+": "+e[f[0]]):null).filter(Boolean).join("\n")).join("\n\n----\n\n");
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(()=>toast("Copied to clipboard")).catch(()=>fallbackCopy(txt))}
+ else fallbackCopy(txt);
+}
+function fallbackCopy(t){const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");toast("Copied")}catch(e){toast("Copy not supported")}document.body.removeChild(ta)}
+
+/* ===== v1.2 — data resilience (AD-14) + honesty (AD-2) ===== */
+const DL_KEYS=["dl_progress","dl_journal","dl_theme","dl_review","dl_metrics","dl_transfer","dl_meta"];
+async function persistRequest(){try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist();}catch(e){}}
+function exportData(){
+  const dump={_app:"DecisionLab",_v:"1.2",_ts:new Date().toISOString()};
+  DL_KEYS.forEach(k=>{try{const v=localStorage.getItem(k);if(v!=null)dump[k]=v;}catch(e){}});
+  const blob=new Blob([JSON.stringify(dump,null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download="decision-lab-backup-"+new Date().toISOString().slice(0,10)+".json";
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  toast("Backup downloaded");
+}
+function importData(file){const r=new FileReader();
+  r.onload=()=>{try{const d=JSON.parse(r.result);let n=0;
+    DL_KEYS.forEach(k=>{if(d[k]!=null){try{localStorage.setItem(k,d[k]);n++;}catch(e){}}});
+    toast(n+" record set(s) restored");setTimeout(()=>location.reload(),700);
+  }catch(e){toast("Couldn't read that file");}};
+  r.readAsText(file);}
+const PANEL='style="background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin:14px 0"';
+function renderSettings(){setBarAov(null);
+  $("#app").innerHTML=`
+  <div class="mono" style="color:var(--cyan);letter-spacing:.14em;font-size:11px;margin-bottom:6px">MAINTENANCE \u00b7 NOT REMEDIATION</div>
+  <h1 style="margin:.1em 0">Data &amp; settings</h1>
+  <p class="lede">This tool is for <b>refinement, calibration and resilience</b> under pressure \u2014 not a test of your ability.</p>
+  <div style="background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--amber);border-radius:var(--r);padding:14px 16px;margin:14px 0">
+    <b>Personal trend indicators only.</b> Not validated assessments; cannot be used for regulatory or progression decisions. They measure how well the <i>course</i> is teaching you \u2014 not how good you are \u2014 and stay on this device.</div>
+  <div ${PANEL}>
+    <h3 style="margin:.2em 0 .4em">Back up your data</h3>
+    <p class="sub">On iPad, an app left unopened for ~7 days can have its storage cleared by Safari. <b>Exporting is the only guaranteed way back</b> \u2014 do it now and then. The review reminders just make it less likely you'll need it.</p>
+    <div style="display:flex;gap:10px;margin-top:12px">
+      <button class="btn primary" onclick="exportData()">Export my data</button>
+      <label class="btn" style="cursor:pointer">Import backup<input type="file" accept="application/json" style="display:none" onchange="if(this.files[0])importData(this.files[0])"></label>
+    </div>
+  </div>`;
+}
+function onboard(){
+  const meta=store.get("dl_meta",{});if(meta.ack)return;
+  const ov=document.createElement("div");
+  ov.style.cssText="position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.66);display:flex;align-items:center;justify-content:center;padding:24px";
+  ov.innerHTML=`<div style="max-width:440px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:22px">
+    <div class="mono" style="color:var(--cyan);letter-spacing:.14em;font-size:11px">DECISION LAB \u00b7 SELF-CALIBRATION</div>
+    <h2 style="margin:.3em 0">Before you start</h2>
+    <p class="sub">This is a <b>self-study calibration tool</b>, not an assessment of record. Nothing here grades you or leaves this device. Any scores measure how well the course is teaching you \u2014 so answer honestly; that's the whole point.</p>
+    <button class="btn primary" style="margin-top:14px" id="ackBtn">I understand \u2014 begin</button>
+  </div>`;
+  document.body.appendChild(ov);
+  ov.querySelector("#ackBtn").onclick=()=>{meta.ack=1;meta.ackTs=Date.now();store.set("dl_meta",meta);ov.remove();};
+}
+
+/* ===== v1 pass-2 — Decision Library + References + home CTA (frozen scope) ===== */
+function nextIncompleteId(){const m=MODS.find(x=>!isDone(x.id));return m?m.id:MODS[0].id;}
+
+const REPAIR={t:"Failure-repair",sub:"when a call goes wrong \u2014 one-tap from anywhere",
+  steps:[["CATCH","notice the slip / the wrong path early"],["CONTAIN","stabilise, stop the drift \u2014 fly first"],["RE-DECIDE","re-run the call on the facts you have now"],["TELL","say what changed and why; close the loop"]]};
+const RESULTING={fam:"Self-review",t:"Resulting (outcome bias)",
+  cue:"Judging a past decision by how it turned out.",
+  risk:"A lucky bad call gets repeated; an unlucky good call gets abandoned.",
+  counter:"Score the process on what was known at the time \u2014 good outcome \u2260 good decision.",
+  ex:"\u201cIt worked out, so continuing was fine.\u201d",
+  line:"Every debrief and journal entry you write."};
+const LIB=[
+ {fam:"Pressing on",t:"Plan-continuation",cue:"The closer to the goal, the stronger the urge to continue.",risk:"You press past the point where a change was the safer plan.",counter:"Pre-set a hard gate and the change-action before you need it; name it aloud.",ex:"Unstable at the gate but \u201calmost there.\u201d",line:"Late approaches, slot pressure, \u201cwe can make it.\u201d"},
+ {fam:"Perception",t:"Expectation bias",cue:"You see / hear what you expected, not what's there.",risk:"A wrong readback, level or mode passes unchecked.",counter:"Verify against the raw source, not your expectation; read the value, not the picture.",ex:"Expecting the clearance you've had 100 times.",line:"Routine sectors, familiar fields, tired crew."},
+ {fam:"Perception",t:"Monitoring breakdown",cue:"Both heads down \u2014 or both up. Nobody owns the picture.",risk:"SA degrades silently.",counter:"One pilot always holds the big picture; trade specifics, not \u201clooks right.\u201d",ex:"Both reprogramming the FMS on approach.",line:"Reloads, reprogramming, distraction."},
+ {fam:"Self-state",t:"Overconfidence",cue:"\u201cI've got this\u201d before you've checked you have.",risk:"Skipped cross-check; narrow option set.",counter:"Ask what would change your mind; invite the other seat's read.",ex:"Snap diagnosis on a novel problem that only looks familiar.",line:"High experience + low workload."},
+ {fam:"Self-state",t:"Startle / surprise",cue:"A sudden input \u2014 thinking degraded up to ~30 s.",risk:"Reflexive wrong action or premature shutdown.",counter:"Fly \u00b7 breathe \u00b7 talk \u00b7 then solve. Don't decide inside the window.",ex:"Master warning in the WOCL.",line:"Cruise events, fatigue, lone pilot at the controls."},
+ {fam:"Automation",t:"Automation complacency",cue:"Trusting the box more than the raw data.",risk:"Mode / level confusion caught late.",counter:"What's it doing? Why? What next? Cross-check raw vs computed; lower the level if in doubt.",ex:"Mode reversion unnoticed in cruise.",line:"Long automated cruise, high reliability."},
+ {fam:"Crew",t:"Gradient suppression",cue:"The quieter seat sees it but doesn't press.",risk:"A valid challenge dies on the gradient.",counter:"Two-challenge rule; state the number + the ask; escalate (PACE) if unheard.",ex:"FO hints once at the deviation, then stops.",line:"Steep gradient, strong captain, junior FO."}
+];
+function card(c,accent){return `<div style="background:var(--panel);border:1px solid var(--line);${accent?`border-left:3px solid ${accent};`:""}border-radius:var(--r);padding:13px 15px;margin:10px 0">
+  <div class="mono" style="font-size:10px;color:var(--muted);letter-spacing:.08em">${c.fam.toUpperCase()}</div>
+  <div style="font-weight:700;margin:2px 0 6px">${c.t}</div>
+  <div class="sub"><b>Cue</b> ${c.cue}</div>
+  <div class="sub" style="margin-top:3px"><b>Risk</b> ${c.risk}</div>
+  <div class="sub" style="margin-top:3px;color:var(--ink)"><b>Counter</b> ${c.counter}</div>
+  <details style="margin-top:6px"><summary class="sub" style="cursor:pointer">example &amp; when it bites on the line</summary>
+    <div class="sub" style="margin-top:5px">${c.ex}</div><div class="sub" style="margin-top:3px;color:var(--muted)">Bites on: ${c.line}</div></details>
+</div>`;}
+function renderLibrary(){setBarAov(null);
+  const repair=`<div style="background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--amber);border-radius:var(--r);padding:14px 16px;margin:10px 0">
+    <div style="font-weight:700">${REPAIR.t}</div><div class="sub" style="margin-bottom:8px">${REPAIR.sub}</div>
+    ${REPAIR.steps.map(st=>`<div class="sub" style="margin:3px 0"><span class="mono" style="color:var(--cyan)">${st[0]}</span> \u2014 ${st[1]}</div>`).join("")}</div>`;
+  const fams=[...new Set(LIB.map(c=>c.fam))];
+  app.innerHTML=`<div class="mono" style="color:var(--cyan);letter-spacing:.14em;font-size:11px;margin-bottom:6px">DECISION LIBRARY</div>
+   <h1 style="margin:.1em 0">Failure families &amp; counters</h1>
+   <p class="lede">Scan by family. The repair pattern is always one tap away.</p>
+   ${repair}
+   ${card(RESULTING,"var(--cyan)")}
+   ${fams.map(fm=>`<div class="sect-lab">${fm}</div>${LIB.filter(c=>c.fam===fm).map(c=>card(c)).join("")}`).join("")}`;
+}
+
+const REFS={
+ "Regulatory & standards (consult current editions)":[
+  "ICAO Doc 9995 \u2014 Manual of Evidence-Based Training","ICAO Doc 9868 \u2014 PANS-TRG","ICAO Doc 9683 \u2014 Human Factors Training Manual","ICAO Doc 9966 \u2014 Fatigue Management / FRMS","ICAO Annex 6 \u2014 Operation of Aircraft (EDTO)",
+  "FAA AC 60-22 \u2014 Aeronautical Decision Making","FAA AC 120-51E \u2014 CRM Training","FAA AC 120-71B \u2014 SOPs & Pilot Monitoring","FAA AC 120-54A \u2014 Advanced Qualification Program","FAA-H-8083-2 \u2014 Risk Management Handbook","FAA-H-8083-25 \u2014 PHAK (ADM / SRM)",
+  "EASA Part-ORO (ORO.FC CRM & EBT) + AMC/GM; EASA EBT / startle-resilience material","Transport Canada Civil Aviation \u2014 CRM & AQP advisory material"],
+ "Decision science & human factors":[
+  "Hawkins (1987) Human Factors in Flight; Edwards (1972) \u2014 SHELL","Helmreich, Klinect & Wilhelm (1999) \u2014 Threat & Error Management","Klein (1998) Sources of Power \u2014 Recognition-Primed Decision","Klein (HBR 2007) \u2014 Premortem","Endsley (1995) \u2014 Situation Awareness","Yerkes & Dodson (1908) \u2014 arousal / performance","Kahneman (2011) Thinking, Fast and Slow \u2014 dual-process","Baron & Hershey (1988) \u2014 outcome bias (\u201cresulting\u201d)","Lichtenstein, Fischhoff & Phillips (1982) \u2014 calibration","Duke (2018) Thinking in Bets / (2022) Quit","Flin, O'Connor & Crichton (2008) Safety at the Sharp End \u2014 NOTECHS","Orasanu / NASA \u2014 plan-continuation error","Reason (1997) \u2014 organizational accidents; Dekker (2007) Just Culture","Hollnagel \u2014 Safety-I & Safety-II","H\u00f6rmann / DLR \u2014 FORDEC"],
+ "Learning science (why the course is built this way)":[
+  "Roediger & Karpicke (2006) \u2014 retrieval practice","Cepeda et al. (2006); Ebbinghaus (1885) \u2014 spacing / forgetting curve","Sweller (1988) \u2014 cognitive load","Paivio (1971) / Mayer \u2014 dual coding & multimedia learning","Kirkpatrick \u2014 four levels of evaluation"]
+};
+function renderReferences(){setBarAov(null);
+  app.innerHTML=`<div class="mono" style="color:var(--cyan);letter-spacing:.14em;font-size:11px;margin-bottom:6px">REFERENCES &amp; FURTHER READING</div>
+   <h1 style="margin:.1em 0">Research it further</h1>
+   <p class="lede">Sources behind the concepts \u2014 carrier-neutral. The course teaches these as principles; consult current editions, as regulations are revised.</p>
+   ${Object.entries(REFS).map(([k,v])=>`<details ${k.startsWith("Regulatory")?"open":""} style="background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 15px;margin:10px 0">
+     <summary style="font-weight:700;cursor:pointer">${k}</summary>
+     <ul style="margin:8px 0 0;padding-left:18px">${v.map(x=>`<li class="sub" style="margin:4px 0">${x}</li>`).join("")}</ul></details>`).join("")}`;
+}
+
+/* ===== v1 final pass — metrics · spaced review · dashboard · transfer (frozen) ===== */
+const DAY=864e5, REV_STEPS=[1,7,30];
+let metrics=store.get("dl_metrics",{events:[]});
+let review=store.get("dl_review",{});
+let transfer=store.get("dl_transfer",{lines:[]});
+let journalMode="quick";
+window._conf={};
+const QUICK=["sector","aov","sit","decide","take"];
+
+function setConf(qi,v){window._conf[qi]=v;
+  document.querySelectorAll('.conf[data-ci="'+qi+'"] .cbtn').forEach((b,k)=>b.classList.toggle("on",k===v-1));}
+function recordCheck(mod,qi,correct){
+  metrics.events.push({m:mod,q:qi,c:window._conf[qi]||null,ok:correct?1:0,t:Date.now()});
+  store.set("dl_metrics",metrics);}
+
+function scheduleReview(id){review[id]={stage:0,due:Date.now()+REV_STEPS[0]*DAY};store.set("dl_review",review);}
+function advanceReview(id){const r=review[id];if(!r){scheduleReview(id);return;}
+  r.stage++;if(r.stage>=REV_STEPS.length){delete review[id];}else{r.due=Date.now()+REV_STEPS[r.stage]*DAY;}
+  store.set("dl_review",review);}
+function dueReviews(){const now=Date.now();return Object.keys(review).filter(id=>review[id].due<=now);}
+
+function homeCTA(){
+  const d=dueReviews().length;
+  const cta="display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--cyan);color:#04181c;border:none;border-radius:var(--r);padding:14px 16px;font-weight:700;margin-bottom:14px";
+  const ico='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+  if(d)return `<button onclick="go('review')" style="${cta}">${ico}<span>Review due \u2014 ${d} module${d>1?"s":""}</span></button>`;
+  const inc=MODS.find(m=>!isDone(m.id));
+  return `<button onclick="go('module',nextIncompleteId())" style="${cta}">${ico}<span>${inc?"Continue \u2014 Module "+inc.code+" \u00b7 "+inc.ttl:"All modules complete \u2014 keep them sharp"}</span></button>`;
+}
+
+function renderReview(){setBarAov(null);const due=dueReviews();
+  app.innerHTML=`<div class="mono" style="color:var(--cyan);letter-spacing:.14em;font-size:11px;margin-bottom:6px">SPACED REVIEW</div>
+   <h1 style="margin:.1em 0">Bring it back</h1>
+   <p class="lede">Retrieval beats re-reading. Re-run a module's checks from memory \u2014 that's what makes it stick. Schedule is +1, +7, +30 days.</p>
+   ${due.length?due.map(id=>{const m=MODS.find(x=>x.id===id);return `<button class="tile" onclick="go('module','${id}')" style="margin:8px 0"><span class="code">${m.code}</span><span><span class="ttl">${m.ttl}</span><span class="sub">Due now \u00b7 stage ${review[id].stage+1} of 3</span></span></button>`;}).join("")
+     :`<div style="background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin:12px 0"><b>Nothing due.</b> <span class="sub">Complete a module to start its review schedule.</span></div>`}
+   <div style="display:flex;gap:10px;margin-top:12px"><button class="btn" onclick="icsExport()">Add reminders to calendar</button></div>`;
+}
+
+function icsExport(){const items=Object.keys(review);if(!items.length){toast("No reviews scheduled yet");return;}
+  const pad=n=>String(n).padStart(2,"0");
+  const fmt=d=>""+d.getUTCFullYear()+pad(d.getUTCMonth()+1)+pad(d.getUTCDate())+"T"+pad(d.getUTCHours())+pad(d.getUTCMinutes())+"00Z";
+  let ics="BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Decision Lab//EN\r\n";
+  items.forEach(id=>{const m=MODS.find(x=>x.id===id);const d=new Date(review[id].due);
+    ics+="BEGIN:VEVENT\r\nUID:dl-"+id+"-"+review[id].due+"@decisionlab\r\nDTSTAMP:"+fmt(new Date())+"\r\nDTSTART:"+fmt(d)+"\r\nSUMMARY:Decision Lab review \u2014 Module "+m.code+" "+m.ttl+"\r\nDESCRIPTION:Re-run the checks from memory.\r\nEND:VEVENT\r\n";});
+  ics+="END:VCALENDAR\r\n";
+  const blob=new Blob([ics],{type:"text/calendar"});const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download="decision-lab-reviews.ics";document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast("Calendar file downloaded");}
+
+function logLineUse(){const el=$("#luInput");const v=el?el.value:"";if(!v.trim()){toast("Add a note first");return;}
+  transfer.lines.push({d:new Date().toLocaleDateString(undefined,{month:"short",day:"numeric"}),n:v.trim()});
+  store.set("dl_transfer",transfer);if(current==="dashboard")renderDashboard();toast("Logged");}
+
+function modStats(id){const ev=metrics.events.filter(e=>e.m===id);const n=ev.length;
+  return {n,acc:n?Math.round(ev.filter(e=>e.ok).length/n*100):null};}
+function renderDashboard(){setBarAov(null);
+  const cert=metrics.events.filter(e=>e.c===3),guess=metrics.events.filter(e=>e.c===1);
+  const cp=cert.length?Math.round(cert.filter(e=>e.ok).length/cert.length*100):null;
+  const gp=guess.length?Math.round(guess.filter(e=>e.ok).length/guess.length*100):null;
+  const due=dueReviews().length;
+  app.innerHTML=`<div class="mono" style="color:var(--cyan);letter-spacing:.14em;font-size:11px;margin-bottom:6px">MASTERY \u00b7 PERSONAL TREND</div>
+   <h1 style="margin:.1em 0">Where you stand</h1>
+   <div style="background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--amber);border-radius:var(--r);padding:12px 15px;margin:12px 0"><span class="sub"><b>Trend indicators only</b> \u2014 they measure how well the course is teaching you, not how good you are. Not an assessment; stays on this device.</span></div>
+   <div class="sect-lab">Modules \u00b7 check accuracy</div>
+   ${MODS.map(m=>{const st=modStats(m.id);return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 2px;border-bottom:1px solid var(--line)"><span>${isDone(m.id)?"\u2713 ":""}<b>${m.code}</b> ${m.ttl}</span><span class="sub mono">${st.acc==null?"\u2014":st.acc+"% \u00b7 "+st.n+"q"}</span></div>`;}).join("")}
+   <div class="sect-lab">Calibration</div>
+   <div style="background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 15px;margin:8px 0">
+     <div class="sub">Said <b>Certain</b>: ${cp==null?"no data yet":cp+"% correct ("+cert.length+")"}${cp!=null&&cp<80&&cert.length>=4?"<span style='color:var(--amber)'> \u2014 watch overconfidence</span>":""}</div>
+     <div class="sub" style="margin-top:4px">Said <b>Guess</b>: ${gp==null?"no data yet":gp+"% correct ("+guess.length+")"}</div>
+   </div>
+   <div class="sect-lab">Spaced review</div>
+   <div class="sub" style="padding:2px">${due?due+" module(s) due now":"nothing due"} \u00b7 <a onclick="go('review')" style="color:var(--cyan);cursor:pointer">open review</a></div>
+   <div class="sect-lab">Take it to the line</div>
+   <div style="background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 15px;margin:8px 0">
+     <div class="sub" style="margin-bottom:6px">Log one tool you actually used on a real sector \u2014 the transfer that matters.</div>
+     <div style="display:flex;gap:8px"><input id="luInput" placeholder="e.g. ran FORDEC on the divert" style="flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--ink)"><button class="btn" style="flex:0 0 auto;padding:10px 14px" onclick="logLineUse()">Log</button></div>
+     ${transfer.lines.length?`<div style="margin-top:10px">${transfer.lines.slice(-5).reverse().map(l=>`<div class="sub" style="padding:3px 0;border-top:1px solid var(--line)"><span class="mono" style="color:var(--muted)">${l.d}</span> ${l.n}</div>`).join("")}</div>`:""}
+   </div>
+   <div style="display:flex;gap:10px;margin-top:14px"><button class="btn" onclick="exportData()">Export data</button><button class="btn" onclick="icsExport()">Calendar reminders</button></div>`;
+}
+
+function setJMode(m){journalMode=m;renderJournal();}
+/* ---------- boot ---------- */
+persistRequest();renderHome();onboard();
+</script>
+<script>if("serviceWorker" in navigator){addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}</script>
+</body>
+</html>
